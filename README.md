@@ -6,6 +6,8 @@
 
 [VTuber全身の動き](vtuber-full-body/)では、重心移動、肘曲げ、横から見た歩行を切り替えられます。関節ガイドで、腰・膝・足首や肘の軌道を確認できます。[関節を曲げたときの厚みの制作メモ](vtuber-full-body/README.md#関節を曲げたときの厚み)
 
+制作を始めるときは、[Live2D制作手順の目次](docs/live2d/README.md)から、共通ルール、動作別の手順、練習の合格基準を参照してください。
+
 ## 別のPCで起動する
 
 Git、Python 3.8 以上、WebGL が使えるブラウザ、CDN へのインターネット接続が必要です。Windows の PowerShell で次を実行します。
@@ -31,6 +33,6 @@ python bootstrap.py serve
 ## モデルを編集する
 
 - キャラクター別のディレクトリに編集用 `.cmo3` と、ブラウザで使う `.model3.json`・`.moc3`・テクスチャを置いています。編集には [Live2D Cubism Editor](https://www.live2d.com/cubism/download/editor/) を使います。
-- 別の立ち絵に応用するときは、素材の生成、パーツ分け、瞬き、口パクの基準をまとめた [AI向けの制作プロンプト](live2d-face-rig-v1/eye-mouth-rig-prompt.md) を使えます。
+- 別の立ち絵に応用するときは、素材の生成、パーツ分け、瞬き、口パクの基準をまとめた [AI向けの制作プロンプト](docs/live2d/eye-mouth-rig-prompt.md) を使えます。
 - PSD を再生成するときだけ Node.js と npm が必要です。ルートで `npm ci --prefix live2d-face-rig-v1` を実行してから、各キャラクターの `assemble.mjs` を `node` で実行します。
 - ブラウザは Cubism Core を公式 CDN から、PixiJS と pixi-live2d-display を jsDelivr から読み込みます。体の動きを設計する際の参考は [Live2D 公式サンプル「桃瀬ひより」](https://www.live2d.com/learn/sample/momose-hiyori/) です。
