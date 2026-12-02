@@ -33,6 +33,8 @@ FREE 版向けは、`atlas_set_budget` に `page_size=2048`, `max_pages=1`, `pad
 
 [Cubism 書き出し検証 MCP](../../scripts/live2d/cubism_export_check.py) は、保存された CMO3 の埋め込みテクスチャと CAN3 のシーン・実キーを読み取る。Hermes には `hermes mcp add cubism-export-check --command uv --args run --script <スクリプトの絶対パス> --mcp` で登録する。`verify_export` に絶対パス `cmo3_path`、`can3_path` を渡す。CAN3 のモデル参照は同じフォルダーの CMO3 のファイル名にする。指定フレームの確認には `expected_keys` に `parameter`、`frame`、`value` を渡す。この MCP は Cubism Editor 本体の保存を `cubism_editor_save=not_checked` と記録する。
 
+同じシーンの再生用 `.motion3.json` を `motion3_path` で指定すると、編集用CAN3と再生用のパラメータキーの時刻と値を照合できる。時刻が合わない場合は、制作側でフレーム番号を先に決め、PSD2Liveへ渡す時刻を `フレーム番号 ÷ FPS` にして書き出し直す。 [Live2DのMotion3形式仕様](https://github.com/Live2D/CubismSpecs/blob/master/FileFormats/motion3.json.md)
+
 ## モーション制作の共通ルール
 
 1. **どの動作でも、画像や切り出したパーツを押し縮めて姿勢を作らない。** 縦横別の縮小、等比縮小、引き伸ばしを使って、関節の曲がり・遠近で短く見える輪郭・接地を代用しない。画像全体や複数の部位にまたがる範囲をワープさせ、二つの姿勢の間を埋める方法も禁止する。完成品、中間姿勢、見本モーション、試作にも適用する。

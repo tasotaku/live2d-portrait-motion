@@ -210,9 +210,64 @@ def atlas_pages(archive: bytes, xor: bytes, entries: dict[str, ArchiveEntry]) ->
     return pages
 
 
+def read_runtime_keys(path: Path) -> tuple[float, dict[str, list[tuple[float, float]]]]:
+    # AI_NOTE: Motion3 stores seconds/value anchors and optional Bézier handles in a flat segment stream.
+    # https://github.com/Live2D/CubismSpecs/blob/master/FileFormats/motion3.json.md
+    if not path.name.lower().endswith(".motion3.json") or path.stat().st_size > MAX_XML_BYTES:
+        raise ExportError("Expected a Cubism .motion3.json export")
+    document = json.loads(path.read_text(encoding="utf-8-sig"))
+    fps = float(document["Meta"]["Fps"])
+    if document["Version"] != 3 or not math.isfinite(fps) or fps <= 0:
+        raise ExportError("Invalid Motion3 version or FPS")
+    curves: dict[str, list[tuple[float, float]]] = {}
+    for track in document["Curves"]:
+        if track["Target"] != "Parameter":
+            continue
+        parameter = track["Id"]
+        segments = track["Segments"]
+        if parameter in curves or not isinstance(segments, list) or len(segments) < 2:
+            raise ExportError(f"Invalid Motion3 parameter curve {parameter}")
+        anchors = [(float(segments[0]), float(segments[1]))]
+        index = 2
+        while index < len(segments):
+            kind = segments[index]
+            if kind not in (0, 1, 2, 3):
+                raise ExportError(f"Unknown Motion3 segment type {kind}")
+            index += 7 if kind == 1 else 3
+            if index > len(segments):
+                raise ExportError(f"Truncated Motion3 parameter curve {parameter}")
+            anchors.append((float(segments[index - 2]), float(segments[index - 1])))
+        if not all(math.isfinite(second) and math.isfinite(value) for second, value in anchors):
+            raise ExportError(f"Non-finite Motion3 key for {parameter}")
+        curves[parameter] = anchors
+    return fps, curves
+
+
+def compare_runtime_keys(scene: dict, path: Path) -> dict:
+    # AI_NOTE: Compare exported anchor positions in CAN3 frames, retaining the unrounded SDK seconds for diagnosis.
+    runtime_fps, runtime_curves = read_runtime_keys(path)
+    editor_curves = scene["curves"]
+    issues = []
+    if not math.isclose(scene["fps"], runtime_fps, abs_tol=1e-6):
+        issues.append({"editor_fps": scene["fps"], "runtime_fps": runtime_fps})
+    for parameter in sorted(editor_curves.keys() | runtime_curves.keys()):
+        editor = sorted(editor_curves.get(parameter, {}).items())
+        runtime = runtime_curves.get(parameter, [])
+        if len(editor) != len(runtime):
+            issues.append({"parameter": parameter, "editor_key_count": len(editor), "runtime_key_count": len(runtime)})
+            continue
+        for (frame, value), (seconds, runtime_value) in zip(editor, runtime):
+            runtime_frame = seconds * scene["fps"]
+            if abs(runtime_frame - frame) > 0.001 or abs(runtime_value - value) > 1e-5:
+                issues.append({"parameter": parameter, "editor_frame": frame, "editor_value": value,
+                               "runtime_seconds": seconds, "runtime_frame": round(runtime_frame, 6),
+                               "runtime_value": runtime_value})
+    return {"ok": not issues, "fps": runtime_fps, "mismatch_count": len(issues), "examples": issues[:12]}
+
+
 def verify_export(cmo3_path: str, can3_path: str, expected_keys: list[ExpectedKey] | None = None,
                   expect_free_atlas: bool = True, expect_single_scene: bool = True,
-                  expected_default_scene: str | None = None) -> dict[str, object]:
+                  expected_default_scene: str | None = None, motion3_path: str | None = None) -> dict[str, object]:
     # AI_NOTE: The checks use the supplied pair only. No source files, app state, or project settings are changed.
     model, animation = (Path(name).resolve() for name in (cmo3_path, can3_path))
     try:
@@ -234,6 +289,7 @@ def verify_export(cmo3_path: str, can3_path: str, expected_keys: list[ExpectedKe
         errors.append(f"Expected default scene {expected_default_scene}, got {default}")
     matching = [scene for scene in scenes if scene["name"] == default]
     actual_keys = []
+    runtime_alignment = None
     if len(matching) != 1:
         errors.append("Default scene does not resolve unambiguously to the animation's scene list")
     else:
@@ -246,9 +302,16 @@ def verify_export(cmo3_path: str, can3_path: str, expected_keys: list[ExpectedKe
             actual_keys.append({"parameter": parameter, "frame": frame, "expected": value, "actual": actual})
             if actual is None or not math.isclose(actual, value, abs_tol=1e-5):
                 errors.append(f"{parameter} at frame {frame}: expected {value}, got {actual}")
+        if motion3_path is not None:
+            try:
+                runtime_alignment = compare_runtime_keys(scene, Path(motion3_path).resolve())
+                if not runtime_alignment["ok"]:
+                    errors.append(f"CAN3 and Motion3 have {runtime_alignment['mismatch_count']} key alignment differences")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                errors.append(f"Motion3 key alignment could not be checked: {exc}")
     return {"ok": not errors, "errors": errors, "atlas_pages": pages, "model_links": links,
             "default_scene": default, "scenes": [{**scene, "curves": {key: len(values) for key, values in scene["curves"].items()}} for scene in scenes],
-            "keys": actual_keys, "cubism_editor_save": "not_checked"}
+            "keys": actual_keys, "motion3_alignment": runtime_alignment, "cubism_editor_save": "not_checked"}
 
 
 def run_mcp() -> None:
@@ -257,7 +320,7 @@ def run_mcp() -> None:
 
     server = FastMCP("cubism-export-check")
     server.tool(
-        description="Read a PSD2Live CMO3/CAN3 pair without a desktop. Check the FREE atlas, model link, default scene, and optional exact animation frame keys. This does not open or save in Cubism Editor.",
+        description="Read a PSD2Live CMO3/CAN3 pair without a desktop. Check the FREE atlas, model link, default scene and frame keys. Pass motion3_path to compare the editor and runtime key anchors. Cubism Editor save status remains unverified.",
         structured_output=True,
     )(verify_export)
     server.run()
@@ -270,6 +333,7 @@ def main() -> int:
     parser.add_argument("can3_path", nargs="?")
     parser.add_argument("--keys", type=json.loads, help="JSON list of parameter, frame and value objects")
     parser.add_argument("--scene", help="Expected name of the default CAN3 scene")
+    parser.add_argument("--motion3", help="SDK motion file to compare with the default CAN3 scene")
     parser.add_argument("--mcp", action="store_true")
     args = parser.parse_args()
     if args.mcp:
@@ -281,7 +345,8 @@ def main() -> int:
         keys = [ExpectedKey(**key) for key in args.keys] if args.keys is not None else None
     except TypeError:
         parser.error("--keys requires a list of parameter, frame and value objects")
-    result = verify_export(args.cmo3_path, args.can3_path, keys, expected_default_scene=args.scene)
+    result = verify_export(args.cmo3_path, args.can3_path, keys,
+                           expected_default_scene=args.scene, motion3_path=args.motion3)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1
 
