@@ -51,6 +51,8 @@ ArtMesh 全体を平行移動する場合は `selection` を省く。PSD2Live 3.
 
 パラメータの値域を広げたら、既存パーツの表示と不透明度を、追加したキーとその中間でも確認する。一度消えた縁や影が戻る場合は、該当する ArtMesh を単独で描き、`keyform_apply` の `set` で必要なキーの `channels.opacity` を指定する。`keyform_apply` の `copy` は不透明度もコピーするので、形状のコピーを終えてから `channels.opacity` を設定する。全体を描き直し、新しい姿勢で目的の表示になり、元の姿勢も維持されていることを確かめる。
 
+`motion_put` が新しい曲線にないパラメータを `Unknown motion parameter` と報告したら、`motion_list` と `modifier_stack` で既存の生成モーションを調べる。B04 では標準の待機やまばたきが、現在のモデルにない顔パラメータを参照していた。作業用コピーで、今回使わず存在しないパラメータを参照する生成項目を `modifier_remove` で取り除くと書き込めた。中立姿勢と主要なキーを再描画し、リグが維持されていることを確認する。 [PSD2Liveのモディファイア操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
+
 ### FREE 版向けの書き出しを確認する
 
 FREE 版向けは、`atlas_set_budget` に `page_size=2048`, `max_pages=1`, `padding=2`, `auto=true` を指定し、`atlas_pack` に `shape=mesh` を指定する。`atlas_get` で実ページ数、寸法、`fit`、`notices` を確認する。素材の縮小や輪郭に変化が出た場合は、接合部と固定部も原寸で再比較する。提出用コピーから診断用モーションを外し、納品するシーンを指定して書き出す。通常の単一モーション納品は、CAN3 を開くと対象のシーンが既定になるようにする。[Live2D 公式の FREE 版・PRO 版比較](https://www.live2d.com/cubism/comparison/)
