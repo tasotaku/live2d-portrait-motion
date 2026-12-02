@@ -29,6 +29,8 @@ AIクライアントが起動するたびに、ヘッドレスのPSD2Liveがこ�
 
 PSD を読み込んだ直後の中立姿勢を、読み込む前の合成と原寸で比べる。細い輪郭に欠けが出るときは、リグを作る前に `settings_update` の `changes` で `meshAlphaCoverage: true` と `alphaThreshold: 1` を試す。更新ジョブの完了後、同じ位置・倍率で描き直して輪郭を確認する。H07 では、既定設定で欠けていた顔と襟の縁が、この設定で元の合成と揃った。
 
+PSD に保存したパーツを検証するときは、各ピクセルレイヤーから RGBA を取り出して元の PNG と照合する。`psd-tools` の `PSDImage.composite()` は保存済み統合プレビューを返すことがあり、B03 ではそこで靴底の半透明が不透明になっていた。個々のレイヤーに `topil().convert('RGBA')` を使うと元の4枚と一致した。重ね合わせの結果も、PSD2Live に取り込んだ姿勢を原寸で描いて確認する。 [psd-tools の合成API](https://psd-tools.readthedocs.io/en/stable/reference/psd_tools.api.html#psd_tools.api.psd_image.PSDImage.composite)
+
 透明度が揃っていて、重なる境界の色だけが違う場合は、書き出された ArtMesh の前後を元の合成と照合する。メッシュ生成後は `layer_draw_order` に対象の ID と明示的な順序を渡す。B03 では動くズボンの縁が固定の靴口にかぶっていたので、靴をズボンより手前にして元の色を復元した。 [PSD2Liveの描画順操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md#プロジェクトと書き出しのタスク)
 
 補修した PNG を `layer_import_images` で加えるとき、`at` は透過の外側を切り詰めた画像の中心を指定する。元の位置に戻すには、取り込んだ画像のサイズを確かめ、必要に応じて `layer_set_canvas_rect` の `left`、`top`、`width`、`height` で矩形を指定する。保存後に同じ姿勢を原寸で再描画し、補修箇所が元の座標に揃っていることを確認する。 [PSD2Liveの画像追加操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
