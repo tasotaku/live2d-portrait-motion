@@ -27,9 +27,13 @@ AIクライアントが起動するたびに、ヘッドレスのPSD2Liveがこ�
 3. **足りない操作はバックグラウンドの MCP で補う。** 制作・編集・検証に Computer Use は使わない。必要な操作、対象、期待する結果を特定し、まず既存の操作一覧とスキーマを確認する。操作がなければ、利用できる API や CLI を使って必要部分を MCP として実装する。作業用コピーで確認し、他の制作と並行して使える形にする。Cubism Editor 本体での保存など、公開 API で実行できる経路が確認できない操作は、その観測を未確認として記録する。[Cubism Editor の外部連携 API 一覧](https://docs.live2d.com/cubism-editor-manual/external-application-integration-api-list/)
 4. **保存した成果をバックグラウンドで検証する。** `.psd2live` を別の作業ストアで開き直し、編集した ArtMesh やパラメータ、キーを確認する。同じ書き出しの `.cmo3` と `.can3` は `verify_export` で照合し、モデルへのリンク、既定のシーンと指定フレームの値を確かめる。該当する動作の合格条件に沿って、Cubism SDK の実書き出しを開始・途中・終了で同じ倍率で比較し、通しで再生する。確認したファイル、時刻、値、出力を記録する。
 
+`rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
+
 ### FREE 版向けの書き出しを確認する
 
 FREE 版向けは、`atlas_set_budget` に `page_size=2048`, `max_pages=1`, `padding=2`, `auto=true` を指定し、`atlas_pack` に `shape=mesh` を指定する。`atlas_get` で実ページ数、寸法、`fit`、`notices` を確認する。素材の縮小や輪郭に変化が出た場合は、接合部と固定部も原寸で再比較する。提出用コピーから診断用モーションを外し、納品するシーンを指定して書き出す。通常の単一モーション納品は、CAN3 を開くと対象のシーンが既定になるようにする。[Live2D 公式の FREE 版・PRO 版比較](https://www.live2d.com/cubism/comparison/)
+
+同じキャンバス寸法の透明レイヤーが多くて `fit` が 1.0 を下回った場合は、PSDへ入れる前に各レイヤーの透明な外側を詰める。半透明の輪郭を含む元の画素を残し、切り出し矩形の左上をPSDレイヤーの座標にして元の配置を保つ。再配置後に `fit` と実際の書き出しを読み取り、原寸の中立姿勢と動作端を比較する。
 
 [Cubism 書き出し検証 MCP](../../scripts/live2d/cubism_export_check.py) は、保存された CMO3 の埋め込みテクスチャと CAN3 のシーン・実キーを読み取る。Hermes には `hermes mcp add cubism-export-check --command uv --args run --script <スクリプトの絶対パス> --mcp` で登録する。`verify_export` に絶対パス `cmo3_path`、`can3_path` を渡す。CAN3 のモデル参照は同じフォルダーの CMO3 のファイル名にする。指定フレームの確認には `expected_keys` に `parameter`、`frame`、`value` を渡す。この MCP は Cubism Editor 本体の保存を `cubism_editor_save=not_checked` と記録する。
 
