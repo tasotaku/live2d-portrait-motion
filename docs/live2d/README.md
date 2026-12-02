@@ -14,8 +14,14 @@ Live2Dの制作手順と練習の判定基準は、ここから参照する。�
 
 1. **接続して、現在使える操作を調べる。** 既存の PSD2Live MCP 接続を使う。接続がなければ PSD2Live の設定画面の「MCP」から設定するか、`mcp` サブコマンドで画面を開かずに起動する。`workspace_list_operations` で操作を探し、`workspace_get_operation` で引数と戻り値を確認する。コンパクトモードでは `workspace_call` からも呼び出せる。編集前に `workspace_inspect` で対象の ID と現在の `state` を取り、変更前の版を残してプレビューか作業用コピーで試す。[PSD2Live 公式 MCP ガイド](https://github.com/tsunehimatoi/psd2live/blob/master/docs/ja/agent/MCP_AUTHORING.md)・[サブコマンドの起動方法](https://github.com/tsunehimatoi/psd2live/blob/master/docs/ja/guide/DEVELOPMENT.md#サブコマンド)
 2. **モデルとモーションを作って書き出す。** レイヤー付き PSD は `project_import_psd`、承認済みの既存モデル `.cmo3` は `project_import_cmo3` で読み込む。元の素材とモデルを残し、承認済みの形や重なりを保ちながら、必要な ArtMesh とキーフォームを作る。`motion_set_key` などで時刻ごとのキーを打ち、`.psd2live` プロジェクトを保存する。`project_export_model` で編集用モデル `.cmo3` とアニメーション `.can3` を一緒に書き出し、同じ書き出しのペアを同じフォルダーに置く。
-3. **足りない操作は今の制作で補う。** 必要な操作、対象、期待する結果を特定し、操作一覧とスキーマを確認する。候補があれば試し、接続や引数を直しても目的の結果を得られないときは、足りない機能を絞る。制作担当は、その操作を補う最小限のローカル補助ツールや MCP 連携をその場で作り、作業用コピーで検証して使う。Cubism Editor 固有の操作や画面での確認が必要なら、Computer Use で該当箇所を操作し、変更や確認の前後を記録する。Editor で変更した場合は保存先を記録し、次の書き出しでもその変更を保持できることを確かめる。残りの制作は MCP で進め、検証した補助手段は次回も使えるように手順とともに残す。
-4. **保存した成果を開き直して確かめる。** Cubism Editor で保存済みの `.cmo3` と `.can3` を開き直す。必要に応じて Computer Use で対象の ArtMesh、パラメータ、キーフォームやタイムラインのキーを選び、作業用コピーで編集できることを確かめる。該当する動作の合格条件に沿って、開始・途中・終了を同じ倍率で見比べ、再生も確認する。保存したファイル、確認した対象と時刻、変更前後の画面や出力を記録する。Cubism SDK で再生した場合は、見た目と動きの確認結果を Editor での編集確認と区別して記録する。
+3. **足りない操作はバックグラウンドの MCP で補う。** 制作・編集・検証に Computer Use は使わない。必要な操作、対象、期待する結果を特定し、まず既存の操作一覧とスキーマを確認する。操作がなければ、利用できる API や CLI を使って必要部分を MCP として実装する。作業用コピーで確認し、他の制作と並行して使える形にする。Cubism Editor 本体での保存など、公開 API で実行できる経路が確認できない操作は、その観測を未確認として記録する。[Cubism Editor の外部連携 API 一覧](https://docs.live2d.com/cubism-editor-manual/external-application-integration-api-list/)
+4. **保存した成果をバックグラウンドで検証する。** `.psd2live` を別の作業ストアで開き直し、編集した ArtMesh やパラメータ、キーを確認する。同じ書き出しの `.cmo3` と `.can3` は `verify_export` で照合し、モデルへのリンク、既定のシーンと指定フレームの値を確かめる。該当する動作の合格条件に沿って、Cubism SDK の実書き出しを開始・途中・終了で同じ倍率で比較し、通しで再生する。確認したファイル、時刻、値、出力を記録する。
+
+### FREE 版向けの書き出しを確認する
+
+FREE 版向けは、`atlas_set_budget` に `page_size=2048`, `max_pages=1`, `padding=2`, `auto=true` を指定し、`atlas_pack` に `shape=mesh` を指定する。`atlas_get` で実ページ数、寸法、`fit`、`notices` を確認する。素材の縮小や輪郭に変化が出た場合は、接合部と固定部も原寸で再比較する。提出用コピーから診断用モーションを外し、納品するシーンを指定して書き出す。通常の単一モーション納品は、CAN3 を開くと対象のシーンが既定になるようにする。[Live2D 公式の FREE 版・PRO 版比較](https://www.live2d.com/cubism/comparison/)
+
+[Cubism 書き出し検証 MCP](../../scripts/live2d/cubism_export_check.py) は、保存された CMO3 の埋め込みテクスチャと CAN3 のシーン・実キーを読み取る。Hermes には `hermes mcp add cubism-export-check --command uv --args run --script <スクリプトの絶対パス> --mcp` で登録する。`verify_export` に絶対パス `cmo3_path`、`can3_path` を渡す。CAN3 のモデル参照は同じフォルダーの CMO3 のファイル名にする。指定フレームの確認には `expected_keys` に `parameter`、`frame`、`value` を渡す。この MCP は Cubism Editor 本体の保存を `cubism_editor_save=not_checked` と記録する。
 
 ## モーション制作の共通ルール
 
