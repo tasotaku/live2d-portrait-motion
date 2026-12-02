@@ -7,3 +7,4 @@ Thumbs.db
 .env
 .env.*
 /live2d-painted-face-trial/conversation-voice.wav
+/.live2d-tools/

@@ -1,8 +1,6 @@
 # Live2Dの制作メモ
 
-新規の Cubism モデルとモーションは、[PSD2Live MCP で制作する](#psd2live-mcp-で制作する)。
-
-[HermesでCubismの練習を始める](hermes-tutorial.md)。サンプルを使って、目と口の開閉、横向きの肘曲げ、歩行の編集と再生を順に行う。
+新規の Cubism モデルとモーションは、[PSD2Live MCPを導入する](#psd2live-mcpを導入する)から始め、[PSD2Live MCP で制作する](#psd2live-mcp-で制作する)に沿って進める。
 
 [チェックポイントを使った練習手順](motion-guide-checkpoint-draft.md)。工程ごとの判定、再開位置、ノーミスでの完走条件を確認する。
 
@@ -10,9 +8,21 @@
 
 Live2Dの制作手順と練習の判定基準は、ここから参照する。作業前に対象の動きの行から該当節を読み、使う方法と確認項目を決める。別のAIに作業を任せる場合は、元絵やPSDと一緒に、下の共通ルール、該当節の指示、合格条件を渡す。
 
+## PSD2Live MCPを導入する
+
+クローンしたフォルダーで、Python 3.11 以降から `python bootstrap.py mcp install`、`python bootstrap.py mcp check`、`python bootstrap.py mcp config` を順に実行する。macOS と Linux のコマンド名は `python3`。固定した PSD2Live 3.8.5 の上流配布物とプロキシを SHA-256 で確認して `.live2d-tools/` に置く。初回取得は約 160 MB。PSD2Live は tsunehimatoi による GPL-3.0 の別プロジェクトで、本リポジトリが配布するのは取得・起動のコードと制作手順。 [上流リリース](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.8.5) · [上流ライセンス](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/LICENSE)
+
+- Windows と Linux では、x64・ARM64 に対応する上流アーカイブを選ぶ。Windows x64 と Linux x64（WSL2 上の Ubuntu 20.04、Python 3.12）で、取得からモーションの書き出しまで確認済み。ARM64 の実機動作は未確認。
+- macOS は上流から対象CPUの配布物を用意する。ユーザーが展開したアプリに対し `python3 bootstrap.py mcp --app "/Applications/PSD2Live.app" install` を実行し、同じ `--app` を指定して `check` と `config` を実行する。macOS の動作は未確認。
+- Windows または Linux で既存の配布物を使う場合も、同じ位置に `--app` で配布物のフォルダーを指定できる。クローン外にキャッシュを置くなら、各コマンドで同じ `--cache-dir` を指定する。
+
+`config` が表示する `psd2live` の `command` と `args` をAIクライアントに登録する。Hermes の例は `hermes mcp add psd2live --command python --args <clone先のbootstrap.pyの絶対パス> mcp serve`。Python の名前や `--app` を使う場合は `config` の値に合わせる。登録後は `hermes mcp test psd2live` で接続を確認する。AIモデルの認証はクライアント側で行う。
+
+AIクライアントが起動するたびに、ヘッドレスのPSD2LiveがこのPC内の空きポートを使う。接続ごとに作業ストアを作るので、別の課題も並行で実行できる。同じストアに戻る場合は `mcp serve --store <フォルダー>` を指定し、重要な制作物は `.psd2live` に保存する。更新時は `git pull` の後に `mcp install` と `mcp check` を再実行する。
+
 ## PSD2Live MCP で制作する
 
-1. **接続して、現在使える操作を調べる。** 既存の PSD2Live MCP 接続を使う。接続がなければ PSD2Live の設定画面の「MCP」から設定するか、`mcp` サブコマンドで画面を開かずに起動する。`workspace_list_operations` で操作を探し、`workspace_get_operation` で引数と戻り値を確認する。コンパクトモードでは `workspace_call` からも呼び出せる。編集前に `workspace_inspect` で対象の ID と現在の `state` を取り、変更前の版を残してプレビューか作業用コピーで試す。[PSD2Live 公式 MCP ガイド](https://github.com/tsunehimatoi/psd2live/blob/master/docs/ja/agent/MCP_AUTHORING.md)・[サブコマンドの起動方法](https://github.com/tsunehimatoi/psd2live/blob/master/docs/ja/guide/DEVELOPMENT.md#サブコマンド)
+1. **接続して、現在使える操作を調べる。** [PSD2Live MCPを導入する](#psd2live-mcpを導入する)で登録した接続を開く。`workspace_list_operations` で操作を探し、`workspace_get_operation` で引数と戻り値を確認する。コンパクトモードでは `workspace_call` からも呼び出せる。編集前に `workspace_inspect` で対象の ID と現在の `state` を取り、変更前の版を残してプレビューか作業用コピーで試す。 [上流のPSD2Live MCPガイド](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
 2. **モデルとモーションを作って書き出す。** レイヤー付き PSD は `project_import_psd`、承認済みの既存モデル `.cmo3` は `project_import_cmo3` で読み込む。元の素材とモデルを残し、承認済みの形や重なりを保ちながら、必要な ArtMesh とキーフォームを作る。`motion_set_key` などで時刻ごとのキーを打ち、`.psd2live` プロジェクトを保存する。`project_export_model` で編集用モデル `.cmo3` とアニメーション `.can3` を一緒に書き出し、同じ書き出しのペアを同じフォルダーに置く。
 3. **足りない操作はバックグラウンドの MCP で補う。** 制作・編集・検証に Computer Use は使わない。必要な操作、対象、期待する結果を特定し、まず既存の操作一覧とスキーマを確認する。操作がなければ、利用できる API や CLI を使って必要部分を MCP として実装する。作業用コピーで確認し、他の制作と並行して使える形にする。Cubism Editor 本体での保存など、公開 API で実行できる経路が確認できない操作は、その観測を未確認として記録する。[Cubism Editor の外部連携 API 一覧](https://docs.live2d.com/cubism-editor-manual/external-application-integration-api-list/)
 4. **保存した成果をバックグラウンドで検証する。** `.psd2live` を別の作業ストアで開き直し、編集した ArtMesh やパラメータ、キーを確認する。同じ書き出しの `.cmo3` と `.can3` は `verify_export` で照合し、モデルへのリンク、既定のシーンと指定フレームの値を確かめる。該当する動作の合格条件に沿って、Cubism SDK の実書き出しを開始・途中・終了で同じ倍率で比較し、通しで再生する。確認したファイル、時刻、値、出力を記録する。

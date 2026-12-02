@@ -157,7 +157,12 @@ def main():
     commands.add_parser("check", help="モデル、音声、ローカル HTTP 配信を確認する")
     serve = commands.add_parser("serve", help="この PC のブラウザ向けにデモを起動する")
     serve.add_argument("--port", "-p", type=int, default=PORT, help=f"HTTP ポート（既定 {PORT}）")
+    from scripts.live2d.psd2live_bootstrap import add_commands, run as run_mcp
+
+    add_commands(commands)
     args = parser.parse_args()
+    if args.command == "mcp":
+        return run_mcp(args, ROOT)
     if args.command == "serve" and not 1 <= args.port <= 65535:
         serve.error("--port には 1～65535 を指定してください")
 
