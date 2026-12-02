@@ -29,6 +29,8 @@ AIクライアントが起動するたびに、ヘッドレスのPSD2Liveがこ�
 
 PSD を読み込んだ直後の中立姿勢を、読み込む前の合成と原寸で比べる。細い輪郭に欠けが出るときは、リグを作る前に `settings_update` の `changes` で `meshAlphaCoverage: true` と `alphaThreshold: 1` を試す。更新ジョブの完了後、同じ位置・倍率で描き直して輪郭を確認する。H07 では、既定設定で欠けていた顔と襟の縁が、この設定で元の合成と揃った。
 
+透明度が揃っていて、重なる境界の色だけが違う場合は、書き出された ArtMesh の前後を元の合成と照合する。メッシュ生成後は `layer_draw_order` に対象の ID と明示的な順序を渡す。B03 では動くズボンの縁が固定の靴口にかぶっていたので、靴をズボンより手前にして元の色を復元した。 [PSD2Liveの描画順操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md#プロジェクトと書き出しのタスク)
+
 動画に見える線や穴の原因を調べるときは、同じ `.moc3`、テクスチャ、モーションの該当フレームを Cubism SDK の WebGL レンダラーでも描き、原寸で比べる。H03 では動画用の三角形描画にだけ袖の外へ線が出た。動画にだけ出る場合は動画の描画処理を修正し、書き出し直した動画でも線が消えたことを確認する。 [Cubism SDK の WebGL レンダラー](https://github.com/Live2D/CubismWebFramework/blob/develop/src/rendering/cubismrenderer_webgl.ts)
 
 `rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。矩形選択の端と回転中心も境界の左上を原点にして正規化し、選択の `feather` も同じ座標枠の長さで指定する。B03 では矩形と回転中心をピクセルのまま渡すと、処理が成功しても肩や胸が動かなかった。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
