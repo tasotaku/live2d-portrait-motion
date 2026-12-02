@@ -29,6 +29,8 @@ AIクライアントが起動するたびに、ヘッドレスのPSD2Liveがこ�
 
 `rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。ArtMesh 全体を平行移動する場合は `selection` を省く。PSD2Live 3.8.5 で掌を移動する試験では、同じ変位でも `selection.indices` に全頂点を指定すると移動量が変わった。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。部分変形で頂点を選ぶときは、動かす範囲と隣接する三角形の反転も確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
 
+同じ ArtMesh とキーの部分変形を複数回の `rig_deform` に分けるときは、各呼び出しの直前の頂点から幅・高さを求め直す。先の編集でメッシュの境界が変わると、最初の幅・高さで割った値では次の変位がずれる。保存したプロジェクトを開き直し、編集後の頂点を設計値と照合する。
+
 ### FREE 版向けの書き出しを確認する
 
 FREE 版向けは、`atlas_set_budget` に `page_size=2048`, `max_pages=1`, `padding=2`, `auto=true` を指定し、`atlas_pack` に `shape=mesh` を指定する。`atlas_get` で実ページ数、寸法、`fit`、`notices` を確認する。素材の縮小や輪郭に変化が出た場合は、接合部と固定部も原寸で再比較する。提出用コピーから診断用モーションを外し、納品するシーンを指定して書き出す。通常の単一モーション納品は、CAN3 を開くと対象のシーンが既定になるようにする。[Live2D 公式の FREE 版・PRO 版比較](https://www.live2d.com/cubism/comparison/)
