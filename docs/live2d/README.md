@@ -27,7 +27,7 @@ AIクライアントが起動するたびに、ヘッドレスのPSD2Liveがこ�
 3. **足りない操作はバックグラウンドの MCP で補う。** 制作・編集・検証に Computer Use は使わない。必要な操作、対象、期待する結果を特定し、まず既存の操作一覧とスキーマを確認する。操作がなければ、利用できる API や CLI を使って必要部分を MCP として実装する。作業用コピーで確認し、他の制作と並行して使える形にする。Cubism Editor 本体での保存など、公開 API で実行できる経路が確認できない操作は、その観測を未確認として記録する。[Cubism Editor の外部連携 API 一覧](https://docs.live2d.com/cubism-editor-manual/external-application-integration-api-list/)
 4. **保存した成果をバックグラウンドで検証する。** `.psd2live` を別の作業ストアで開き直し、編集した ArtMesh やパラメータ、キーを確認する。同じ書き出しの `.cmo3` と `.can3` は `verify_export` で照合し、モデルへのリンク、既定のシーンと指定フレームの値を確かめる。該当する動作の合格条件に沿って、Cubism SDK の実書き出しを開始・途中・終了で同じ倍率で比較し、通しで再生する。確認したファイル、時刻、値、出力を記録する。
 
-`rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
+`rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。ArtMesh 全体を平行移動する場合は `selection` を省く。PSD2Live 3.8.5 で掌を移動する試験では、同じ変位でも `selection.indices` に全頂点を指定すると移動量が変わった。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。部分変形で頂点を選ぶときは、動かす範囲と隣接する三角形の反転も確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
 
 ### FREE 版向けの書き出しを確認する
 
