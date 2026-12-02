@@ -11,6 +11,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tarfile
 import tempfile
 import time
@@ -47,9 +48,12 @@ def add_commands(commands):
 
 def platform_key():
     # AI_NOTE: Match architecture names used by Python and by upstream release files.
+    system = platform.system()
     machine = platform.machine().lower()
+    if system == "Windows" and not machine:
+        machine = sysconfig.get_platform().removeprefix("win-")
     architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(machine, machine)
-    return platform.system(), architecture
+    return system, architecture
 
 
 def sha256(path):
