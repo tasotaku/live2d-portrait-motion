@@ -51,6 +51,8 @@ ArtMesh 全体を平行移動する場合は `selection` を省く。PSD2Live 3.
 
 パラメータの値域を広げたら、既存パーツの表示と不透明度を、追加したキーとその中間でも確認する。一度消えた縁や影が戻る場合は、該当する ArtMesh を単独で描き、`keyform_apply` の `set` で必要なキーの `channels.opacity` を指定する。`keyform_apply` の `copy` は不透明度もコピーするので、形状のコピーを終えてから `channels.opacity` を設定する。全体を描き直し、新しい姿勢で目的の表示になり、元の姿勢も維持されていることを確かめる。
 
+同じ頂点構成の複製 ArtMesh へ形状を移すときは、複製先のキーを `seed` で用意し、`keyform_apply` の `paste` に `channels: ["geometry"]` を指定する。H01-L2 では `DRAW_ORDER` や `MULTIPLY_COLOR` のキーが未設定だと、形状だけの `paste` も失敗した。各キーで両方の ArtMesh に意図した `drawOrder`、`multiplyColor`、`screenColor` を設定してから貼り付ける。色補正が不要な場合は `multiplyColor` に `[1, 1, 1]`、`screenColor` に `[0, 0, 0]` を使う。書き出したモデルを読み直し、全キーとキー間で対応する頂点、描画順と不透明度を照合する。
+
 `motion_put` が新しい曲線にないパラメータを `Unknown motion parameter` と報告したら、`motion_list` と `modifier_stack` で既存の生成モーションを調べる。B04 では標準の待機やまばたきが、現在のモデルにない顔パラメータを参照していた。作業用コピーで、今回使わず存在しないパラメータを参照する生成項目を `modifier_remove` で取り除くと書き込めた。中立姿勢と主要なキーを再描画し、リグが維持されていることを確認する。 [PSD2Liveのモディファイア操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
 
 ### FREE 版向けの書き出しを確認する
