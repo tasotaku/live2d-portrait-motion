@@ -7,6 +7,7 @@
 import argparse
 import json
 import math
+import os
 import struct
 import xml.etree.ElementTree as ET
 import zlib
@@ -38,10 +39,23 @@ MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 FREE_ATLAS_EDGE = 2048
 
 
+def filesystem_path(path: Path) -> Path:
+    if os.name != "nt":
+        return path
+    # Use the Windows extended-length spelling for I/O, keeping the resolved
+    # path for filename and containing-folder comparisons.
+    name = str(path)
+    if name.startswith(("\\\\?\\", "\\\\.\\")):
+        return path
+    if name.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + name[2:])
+    return Path("\\\\?\\" + name)
+
+
 def read_archive(path: Path) -> tuple[bytes, bytes, dict[str, ArchiveEntry]]:
     # AI_NOTE: Read the CAFF table using the Umamo format documentation.
     # https://docs.umamo.org/format/CMO3.md#1-container-caff
-    with path.open("rb") as stream:
+    with filesystem_path(path).open("rb") as stream:
         archive = stream.read(MAX_ARCHIVE_BYTES + 1)
     if len(archive) > MAX_ARCHIVE_BYTES or archive[:4] != b"CAFF" or len(archive) < 58:
         raise ExportError(f"{path.name} is not a supported CAFF archive")
@@ -213,9 +227,10 @@ def atlas_pages(archive: bytes, xor: bytes, entries: dict[str, ArchiveEntry]) ->
 def read_runtime_keys(path: Path) -> tuple[float, dict[str, list[tuple[float, float]]]]:
     # AI_NOTE: Motion3 stores seconds/value anchors and optional Bézier handles in a flat segment stream.
     # https://github.com/Live2D/CubismSpecs/blob/master/FileFormats/motion3.json.md
-    if not path.name.lower().endswith(".motion3.json") or path.stat().st_size > MAX_XML_BYTES:
+    source = filesystem_path(path)
+    if not path.name.lower().endswith(".motion3.json") or source.stat().st_size > MAX_XML_BYTES:
         raise ExportError("Expected a Cubism .motion3.json export")
-    document = json.loads(path.read_text(encoding="utf-8-sig"))
+    document = json.loads(source.read_text(encoding="utf-8-sig"))
     fps = float(document["Meta"]["Fps"])
     if document["Version"] != 3 or not math.isfinite(fps) or fps <= 0:
         raise ExportError("Invalid Motion3 version or FPS")
