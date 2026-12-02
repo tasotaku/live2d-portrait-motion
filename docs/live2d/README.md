@@ -35,6 +35,8 @@ PSD に保存したパーツを検証するときは、各ピクセルレイヤ�
 
 補修した PNG を `layer_import_images` で加えるとき、`at` は透過の外側を切り詰めた画像の中心を指定する。元の位置に戻すには、取り込んだ画像のサイズを確かめ、必要に応じて `layer_set_canvas_rect` の `left`、`top`、`width`、`height` で矩形を指定する。保存後に同じ姿勢を原寸で再描画し、補修箇所が元の座標に揃っていることを確認する。 [PSD2Liveの画像追加操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
 
+既存のデフォーマから独立して一つのパーツを動かす場合は、作業用コピーに `layer_import_images` で PNG を追加する。H06 では `anchor_layer_id` に元の素材レイヤー、`in_front: true`、`as_reference: false` を渡し、`parent_deformer_id` を省いて、示指を元レイヤーのすぐ手前へ置いた。`workspace_inspect` で新しい ArtMesh の親階層が空であることを確認し、保存後に新旧のパーツを一枚ずつ原寸で描いて、座標と輪郭を照合した。
+
 動画に見える線や穴の原因を調べるときは、同じ `.moc3`、テクスチャ、モーションの該当フレームを Cubism SDK の WebGL レンダラーでも描き、原寸で比べる。H03 では動画用の三角形描画にだけ袖の外へ線が出た。動画にだけ出る場合は動画の描画処理を修正し、書き出し直した動画でも線が消えたことを確認する。 [Cubism SDK の WebGL レンダラー](https://github.com/Live2D/CubismWebFramework/blob/develop/src/rendering/cubismrenderer_webgl.ts)
 
 `rig_deform` でピクセル単位の移動を作るときは、対象の固定入力境界の幅・高さを取得する。親が回転している場合は、キャンバス上の変位を対象のローカル座標へ戻し、X・Yの変位をそれぞれ境界の幅・高さで割って渡す。矩形選択の端と回転中心も境界の左上を原点にして正規化し、選択の `feather` も同じ座標枠の長さで指定する。B03 では矩形と回転中心をピクセルのまま渡すと、処理が成功しても肩や胸が動かなかった。書き出したモデルの実頂点または原寸画像で、移動の方向と量を確認する。 [PSD2Liveの変形操作](https://github.com/tsunehimatoi/psd2live/blob/v3.8.5/docs/ja/agent/MCP_AUTHORING.md)
